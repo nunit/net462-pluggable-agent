@@ -20,6 +20,7 @@
   <Folder Name="/Solution Items/.github/" />
   <Folder Name="/Solution Items/.github/workflows/">
     <File Path=".github/workflows/Net462PluggableAgent.yml" />
+    <File Path=".github/workflows/Release.yml" />
   </Folder>
   <Folder Name="/Solution Items/choco/">
     <File Path="choco/net462-pluggable-agent.nuspec" />
