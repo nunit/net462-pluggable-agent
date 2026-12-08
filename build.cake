@@ -71,24 +71,26 @@ BuildSettings.Packages.Add(new NuGetPackage(
     tests: PackageTests
     ));
 
-BuildSettings.Packages.Add(new ChocolateyPackage(
-    "nunit-extension-net462-pluggable-agent",
-    source: BuildSettings.ChocolateyDirectory + "net462-pluggable-agent.nuspec",
-    checks: new PackageCheck[]
-    {
-        HasDirectory("tools").WithFiles(
-            "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt", "nunit-agent-net462.addins"),
-        HasDirectory("tools/agent").WithFiles(
-            "nunit-agent-net462.exe", "nunit-agent-net462-x86.exe", "nunit.engine.api.dll", "nunit.common.dll",
-            "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll", "TestCentric.Metadata.dll"),
-        HasDirectory("tools/net462").WithFiles(
-            "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
-        HasDirectory("tools/net10.0").WithFiles(
-            "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll")
-    },
-    testRunner: new AgentRunner(
-        BuildSettings.ChocolateyTestDirectory + "nunit-extension-net462-pluggable-agent." + BuildSettings.PackageVersion + "/tools/agent/nunit-agent-net462.exe"),
-    tests: PackageTests));
+// The Chocolatey package is not built until the Chocolatey console runner is
+// restored (nunit/nunit-console#1958). Uncomment it then.
+// BuildSettings.Packages.Add(new ChocolateyPackage(
+//     "nunit-extension-net462-pluggable-agent",
+//     source: BuildSettings.ChocolateyDirectory + "net462-pluggable-agent.nuspec",
+//     checks: new PackageCheck[]
+//     {
+//         HasDirectory("tools").WithFiles(
+//             "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt", "nunit-agent-net462.addins"),
+//         HasDirectory("tools/agent").WithFiles(
+//             "nunit-agent-net462.exe", "nunit-agent-net462-x86.exe", "nunit.engine.api.dll", "nunit.common.dll",
+//             "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll", "TestCentric.Metadata.dll"),
+//         HasDirectory("tools/net462").WithFiles(
+//             "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
+//         HasDirectory("tools/net10.0").WithFiles(
+//             "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll")
+//     },
+//     testRunner: new AgentRunner(
+//         BuildSettings.ChocolateyTestDirectory + "nunit-extension-net462-pluggable-agent." + BuildSettings.PackageVersion + "/tools/agent/nunit-agent-net462.exe"),
+//     tests: PackageTests));
 
 //////////////////////////////////////////////////////////////////////
 // EXECUTION
