@@ -160,6 +160,29 @@ namespace NUnit.Engine.Agents
         }
 #endif
 
+        /// <summary>Checks the observed Framework startup boundary with no short-name alias.</summary>
+        [TestCase(252)]
+        [TestCase(253)]
+        [Platform("Win")]
+        public void FrameworkExecutablePathLimit(int length)
+        {
+            string directory = Path.Combine(Path.GetPathRoot(AGENT_DIR), Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(directory, new string('p', length - directory.Length - AGENT_NAME.Length - 2), AGENT_NAME);
+            Assert.That(path.Length, Is.EqualTo(length));
+            var method = typeof(Net462AgentLauncher).GetMethod("GetLaunchPath",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+
+            if (length == 252)
+                Assert.That(method.Invoke(null, new object[] { path }), Is.EqualTo(path));
+            else
+            {
+                Action createAgent = () => method.Invoke(null, new object[] { path });
+                var exception = Assert.Throws<System.Reflection.TargetInvocationException>(createAgent);
+                Assert.That(exception.InnerException, Is.TypeOf<NUnitEngineException>());
+                Assert.That(exception.InnerException.Message, Does.Contain("Install NUnit or its .NET Framework agent in a shorter directory"));
+            }
+        }
+
         [TestCaseSource(nameof(RUNTIMES))]
         public void CreateX86Process(string runtime)
         {

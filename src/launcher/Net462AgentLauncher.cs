@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using NUnit.Common;
@@ -22,6 +23,10 @@ namespace NUnit.Engine.Agents
         private static readonly string AGENT_PATH = Path.Combine(AGENT_DIR, "nunit-agent-net462.exe");
         private static readonly string X86_AGENT_PATH = Path.Combine(AGENT_DIR, "nunit-agent-net462-x86.exe");
 
+        // Framework startup can fail before Main if the executable's potential
+        // .config path reaches MAX_PATH, including on long-path-aware Windows.
+        private const int MAX_FRAMEWORK_EXECUTABLE_PATH = 252;
+
         private const string RUNTIME_IDENTIFIER = ".NETFramework";
         private static readonly Version RUNTIME_VERSION = new Version(4, 6, 2);
         private static readonly FrameworkName TARGET_FRAMEWORK = new FrameworkName(RUNTIME_IDENTIFIER, RUNTIME_VERSION);
@@ -35,15 +40,50 @@ namespace NUnit.Engine.Agents
             string? directory = Path.GetDirectoryName(LAUNCHER_DIR);
             if (directory is not null)
             {
-                if (directory.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
-                    directory = directory.Remove(2, 6); // Preserve the leading UNC separator pair.
-                else if (directory.StartsWith(@"\\?\", StringComparison.Ordinal)
-                    && directory.Length > 5 && directory[5] == ':')
-                    directory = directory.Substring(4);
-                return Path.Combine(directory, "agent");
+                return Path.Combine(RemoveDevicePrefix(directory), "agent");
             }
             return "agent";
         }
+
+        private static string RemoveDevicePrefix(string path)
+        {
+            if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+                return path.Remove(2, 6); // Preserve the leading UNC separator pair.
+            if (path.StartsWith(@"\\?\", StringComparison.Ordinal)
+                && path.Length > 5 && path[5] == ':')
+                return path.Substring(4);
+            return path;
+        }
+
+        /// <summary>
+        /// Returns a Framework-compatible executable path on Windows. Existing
+        /// short names may allow launch without moving or copying the agent.
+        /// </summary>
+        private static string GetLaunchPath(string path)
+        {
+            if (!Platform.IsWindows || path.Length <= MAX_FRAMEWORK_EXECUTABLE_PATH)
+                return path;
+
+            string extendedPath = path.StartsWith(@"\\", StringComparison.Ordinal)
+                ? path.Insert(2, @"?\UNC\")
+                : @"\\?\" + path;
+            var buffer = new StringBuilder(260);
+            uint length = GetShortPathName(extendedPath, buffer, (uint)buffer.Capacity);
+            if (length > 0 && length < buffer.Capacity)
+            {
+                string shortPath = RemoveDevicePrefix(buffer.ToString());
+                if (shortPath.Length <= MAX_FRAMEWORK_EXECUTABLE_PATH)
+                    return shortPath;
+            }
+
+            throw new NUnitEngineException(
+                $"The .NET Framework agent executable path is too long ({path.Length} characters): {path}. "
+                + "Install NUnit or its .NET Framework agent in a shorter directory. "
+                + $"The executable path must be at most {MAX_FRAMEWORK_EXECUTABLE_PATH} characters on Windows.");
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint GetShortPathName(string longPath, StringBuilder shortPath, uint bufferLength);
 
         public TestAgentInfo AgentInfo => new TestAgentInfo(
             GetType().Name,
@@ -104,7 +144,7 @@ namespace NUnit.Engine.Agents
             if (Platform.IsWindows)
                 startInfo.LoadUserProfile = loadUserProfile;
 
-            startInfo.FileName = runAsX86 ? X86_AGENT_PATH : AGENT_PATH;
+            startInfo.FileName = GetLaunchPath(runAsX86 ? X86_AGENT_PATH : AGENT_PATH);
             startInfo.Arguments = arguments;
 
             return process;
