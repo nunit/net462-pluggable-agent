@@ -32,6 +32,7 @@
   <Project Path="src/agent/nunit-agent-net462-x86.csproj" />
   <Project Path="src/agent/nunit-agent-net462.csproj" />
   <Project Path="src/launcher/nunit-agent-launcher-net462.csproj" />
+  <Project Path="src/testdata/background-exception-test/background-exception-test.csproj" />
   <Project Path="src/testdata/mock-assembly/mock-assembly-x86.csproj" />
   <Project Path="src/testdata/mock-assembly/mock-assembly.csproj" />
   <Project Path="src/testdata/windows-test/windows-test.csproj" />

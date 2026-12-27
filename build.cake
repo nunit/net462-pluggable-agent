@@ -45,6 +45,17 @@ var PackageTests = new PackageTest[]
             Total = 2, Passed = 2, Failed = 0, Warnings = 0, Inconclusive = 0, Skipped = 0,
             Assemblies = new ExpectedAssemblyResult[] { new ExpectedAssemblyResult("windows-test.dll") }
         }
+    },
+    // Without the agent's config file, the agent ends and there are no results
+    new PackageTest(1, "Net462BackgroundExceptionTest")
+    {
+        Description = "Run test that throws on a background thread under .NET 4.6.2",
+        Arguments = "testdata/net462/background-exception-test.dll",
+        ExpectedResult = new ExpectedResult("Failed")
+        {
+            Total = 2, Passed = 1, Failed = 1, Warnings = 0, Inconclusive = 0, Skipped = 0,
+            Assemblies = new ExpectedAssemblyResult[] { new ExpectedAssemblyResult("background-exception-test.dll") }
+        }
     }
 };
 
@@ -58,7 +69,9 @@ BuildSettings.Packages.Add(new NuGetPackage(
         // Lists the extension assemblies, including the agent exe, which a directory scan would miss.
         HasDirectory("tools").WithFile("nunit-agent-net462.addins"),
         HasDirectory("tools/agent").WithFiles(
-            "nunit-agent-net462.exe", "nunit-agent-net462-x86.exe", "nunit.engine.api.dll", "nunit.common.dll", 
+            "nunit-agent-net462.exe", "nunit-agent-net462.exe.config",
+            "nunit-agent-net462-x86.exe", "nunit-agent-net462-x86.exe.config",
+            "nunit.engine.api.dll", "nunit.common.dll",
             "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll", "TestCentric.Metadata.dll"),
         HasDirectory("tools/net462").WithFiles(
             "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
@@ -81,7 +94,9 @@ var ChocolateyAgentPackage = new ChocolateyPackage(
         HasDirectory("tools").WithFiles(
             "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt", "nunit-agent-net462.addins"),
         HasDirectory("tools/agent").WithFiles(
-            "nunit-agent-net462.exe", "nunit-agent-net462-x86.exe", "nunit.engine.api.dll", "nunit.common.dll",
+            "nunit-agent-net462.exe", "nunit-agent-net462.exe.config",
+            "nunit-agent-net462-x86.exe", "nunit-agent-net462-x86.exe.config",
+            "nunit.engine.api.dll", "nunit.common.dll",
             "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll", "TestCentric.Metadata.dll"),
         HasDirectory("tools/net462").WithFiles(
             "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),

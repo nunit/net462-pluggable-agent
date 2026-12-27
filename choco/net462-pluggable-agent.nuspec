@@ -29,7 +29,9 @@
 	<file src="VERIFICATION.txt" target="tools" />
 	<file src="../nunit-agent-net462.addins" target="tools" />
 	<file src="$BIN_DIR$agent/nunit-agent-net462.exe" target="tools/agent" />
+	<file src="$BIN_DIR$agent/nunit-agent-net462.exe.config" target="tools/agent" />
 	<file src="$BIN_DIR$agent/nunit-agent-net462-x86.exe" target="tools/agent" />
+	<file src="$BIN_DIR$agent/nunit-agent-net462-x86.exe.config" target="tools/agent" />
 	<file src="$BIN_DIR$agent/nunit.engine.api.dll" target="tools/agent" />
 	<file src="$BIN_DIR$agent/nunit.common.dll" target="tools/agent" />
 	<file src="$BIN_DIR$agent/nunit.extensibility.api.dll" target="tools/agent" />
