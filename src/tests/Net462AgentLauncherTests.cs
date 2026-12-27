@@ -4,6 +4,9 @@ using System;
 using System.Linq;
 using System.IO;
 using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using NUnit.Common;
 using NUnit.Framework;
 
@@ -159,6 +162,102 @@ namespace NUnit.Engine.Agents
             }
         }
 #endif
+
+        /// <summary>Checks the observed Framework startup boundary with no short-name alias.</summary>
+        [TestCase(252)]
+        [TestCase(253)]
+        [Platform("Win")]
+        public void FrameworkExecutablePathLimit(int length)
+        {
+            string directory = Path.Combine(Path.GetPathRoot(AGENT_DIR), Guid.NewGuid().ToString("N"));
+            string path = Path.Combine(directory, new string('p', length - directory.Length - AGENT_NAME.Length - 2), AGENT_NAME);
+            Assert.That(path.Length, Is.EqualTo(length));
+            if (length == 252)
+                Assert.That(GetLaunchPath(path), Is.EqualTo(path));
+            else
+            {
+                Action createAgent = () => GetLaunchPath(path);
+                var exception = Assert.Throws<TargetInvocationException>(createAgent);
+                Assert.That(exception.InnerException, Is.TypeOf<NUnitEngineException>());
+                Assert.That(exception.InnerException.Message, Does.Contain("Install NUnit or its .NET Framework agent in a shorter directory"));
+            }
+        }
+
+        [TestCase(AGENT_NAME)]
+        [TestCase(X86_AGENT_NAME)]
+        [Platform("Win")]
+        public void FrameworkAgentDirectoryTooLong(string agentName)
+        {
+            string directory = CreateLongAgentDirectory(239, out string root);
+            try
+            {
+                Assert.That(Path.Combine(directory, "nunit.agent.core.dll").Length, Is.EqualTo(260));
+                Action createAgent = () => GetLaunchPath(Path.Combine(directory, agentName));
+                var exception = Assert.Throws<TargetInvocationException>(createAgent);
+                Assert.That(exception.InnerException, Is.TypeOf<NUnitEngineException>());
+                Assert.That(exception.InnerException.Message, Does.Contain("agent directory path is too long (239 characters)"));
+                Assert.That(exception.InnerException.Message, Does.Contain("nunit.agent.core.dll"));
+            }
+            finally
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        [TestCase(AGENT_NAME)]
+        [TestCase(X86_AGENT_NAME)]
+        [Platform("Win")]
+        public void FrameworkShortensAgentPath(string agentName)
+        {
+            // Both executable paths exceed the Framework startup limit, but
+            // remain short enough for cleanup with the Framework test host.
+            string directory = CreateLongAgentDirectory(230, out string root);
+            string shortDirectory = directory;
+            try
+            {
+                var buffer = new StringBuilder(260);
+                uint length = GetShortPathName(directory, buffer, (uint)buffer.Capacity);
+                if (length == 0 || length >= buffer.Capacity || buffer.Length + agentName.Length + 1 > 252)
+                    Assert.Ignore("The temporary directory has no sufficiently short Windows name.");
+
+                shortDirectory = buffer.ToString();
+                Assert.That(Directory.Exists(shortDirectory), Is.True);
+                File.Copy(Path.Combine(AGENT_DIR, agentName), Path.Combine(shortDirectory, agentName));
+                string originalPath = Path.Combine(directory, agentName);
+                Assert.That(originalPath.Length, Is.GreaterThan(252));
+                buffer.Clear();
+                length = GetShortPathName(@"\\?\" + originalPath, buffer, (uint)buffer.Capacity);
+                string expected = buffer.ToString();
+                if (expected.StartsWith(@"\\?\", StringComparison.Ordinal))
+                    expected = expected.Substring(4);
+                if (length == 0 || length >= buffer.Capacity || expected.Length > 252
+                    || string.Equals(Path.GetFileName(expected), agentName, StringComparison.OrdinalIgnoreCase))
+                    Assert.Ignore("The executable has no sufficiently short Windows name.");
+
+                Assert.That(GetLaunchPath(originalPath), Is.EqualTo(expected).IgnoreCase);
+                Assert.That(File.Exists(expected), Is.True);
+            }
+            finally
+            {
+                Directory.Delete(shortDirectory, recursive: true);
+                Directory.Delete(root);
+            }
+        }
+
+        private static string CreateLongAgentDirectory(int length, out string root)
+        {
+            root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string directory = Path.Combine(root, new string('p', length - root.Length - 1));
+            Directory.CreateDirectory(directory);
+            return directory;
+        }
+
+        private static string GetLaunchPath(string path) =>
+            (string)typeof(Net462AgentLauncher).GetMethod("GetLaunchPath", BindingFlags.Static | BindingFlags.NonPublic)
+                .Invoke(null, new object[] { path });
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern uint GetShortPathName(string longPath, StringBuilder shortPath, uint bufferLength);
 
         [TestCaseSource(nameof(RUNTIMES))]
         public void CreateX86Process(string runtime)
