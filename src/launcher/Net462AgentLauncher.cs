@@ -27,6 +27,10 @@ namespace NUnit.Engine.Agents
         // .config path reaches MAX_PATH, including on long-path-aware Windows.
         private const int MAX_FRAMEWORK_EXECUTABLE_PATH = 252;
 
+        // Agent Core is loaded using the original directory. Its DLL path must
+        // be shorter than MAX_PATH, even when the executable uses a short name.
+        private const int MAX_FRAMEWORK_AGENT_DIRECTORY_PATH = 238;
+
         private const string RUNTIME_IDENTIFIER = ".NETFramework";
         private static readonly Version RUNTIME_VERSION = new Version(4, 6, 2);
         private static readonly FrameworkName TARGET_FRAMEWORK = new FrameworkName(RUNTIME_IDENTIFIER, RUNTIME_VERSION);
@@ -61,7 +65,18 @@ namespace NUnit.Engine.Agents
         /// </summary>
         private static string GetLaunchPath(string path)
         {
-            if (!Platform.IsWindows || path.Length <= MAX_FRAMEWORK_EXECUTABLE_PATH)
+            if (!Platform.IsWindows)
+                return path;
+
+            string directory = Path.GetDirectoryName(path) ?? string.Empty;
+            if (directory.Length > MAX_FRAMEWORK_AGENT_DIRECTORY_PATH)
+                throw new NUnitEngineException(
+                    $"The .NET Framework agent directory path is too long ({directory.Length} characters): {directory}. "
+                    + "The agent must be able to load nunit.agent.core.dll from this directory. "
+                    + "Install NUnit or its .NET Framework agent in a shorter directory. "
+                    + $"The agent directory path must be at most {MAX_FRAMEWORK_AGENT_DIRECTORY_PATH} characters on Windows.");
+
+            if (path.Length <= MAX_FRAMEWORK_EXECUTABLE_PATH)
                 return path;
 
             string extendedPath = path.StartsWith(@"\\", StringComparison.Ordinal)
@@ -72,7 +87,10 @@ namespace NUnit.Engine.Agents
             if (length > 0 && length < buffer.Capacity)
             {
                 string shortPath = RemoveDevicePrefix(buffer.ToString());
-                if (shortPath.Length <= MAX_FRAMEWORK_EXECUTABLE_PATH)
+                // On long installations, shortening only the directory can allow
+                // Framework startup but leave the agent unable to register.
+                if (shortPath.Length <= MAX_FRAMEWORK_EXECUTABLE_PATH
+                    && !string.Equals(Path.GetFileName(shortPath), Path.GetFileName(path), StringComparison.OrdinalIgnoreCase))
                     return shortPath;
             }
 
