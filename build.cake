@@ -66,17 +66,15 @@ BuildSettings.Packages.Add(new NuGetPackage(
     checks: new PackageCheck[]
     {
         HasFiles("LICENSE.txt", "README.md", "nunit_256.png"),
-        // Lists the extension assemblies, including the agent exe, which a directory scan would miss.
-        HasDirectory("tools").WithFile("nunit-agent-net462.addins"),
         HasDirectory("tools/agent").WithFiles(
-            "nunit-agent-net462.exe", "nunit-agent-net462.exe.config",
+            "nunit-agent-net462.addins", "nunit-agent-net462.exe", "nunit-agent-net462.exe.config",
             "nunit-agent-net462-x86.exe", "nunit-agent-net462-x86.exe.config",
             "nunit.engine.api.dll", "nunit.common.dll",
             "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll", "TestCentric.Metadata.dll"),
         HasDirectory("tools/net462").WithFiles(
-            "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
+            "nunit-agent-launcher-net462.addins", "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
         HasDirectory("tools/net10.0").WithFiles(
-            "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll")
+            "nunit-agent-launcher-net462.addins", "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll")
     },
     //symbols: new PackageCheck[]
     testRunner: new AgentRunner(
@@ -92,16 +90,16 @@ var ChocolateyAgentPackage = new ChocolateyPackage(
     checks: new PackageCheck[]
     {
         HasDirectory("tools").WithFiles(
-            "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt", "nunit-agent-net462.addins"),
+            "LICENSE.txt", "README.md", "nunit_256.png", "VERIFICATION.txt"),
         HasDirectory("tools/agent").WithFiles(
-            "nunit-agent-net462.exe", "nunit-agent-net462.exe.config",
+            "nunit-agent-net462.addins", "nunit-agent-net462.exe", "nunit-agent-net462.exe.config",
             "nunit-agent-net462-x86.exe", "nunit-agent-net462-x86.exe.config",
             "nunit.engine.api.dll", "nunit.common.dll",
             "nunit.extensibility.api.dll", "nunit.extensibility.dll", "nunit.agent.core.dll", "TestCentric.Metadata.dll"),
         HasDirectory("tools/net462").WithFiles(
-            "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
+            "nunit-agent-launcher-net462.addins", "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll"),
         HasDirectory("tools/net10.0").WithFiles(
-            "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll")
+            "nunit-agent-launcher-net462.addins", "nunit-agent-launcher-net462.dll", "nunit.engine.api.dll")
     },
     testRunner: new AgentRunner(
         BuildSettings.ChocolateyTestDirectory + "nunit-extension-net462-pluggable-agent." + BuildSettings.ChocolateyPackageVersion + "/tools/agent/nunit-agent-net462.exe"),

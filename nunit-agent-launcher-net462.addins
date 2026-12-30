@@ -1,0 +1,3 @@
+# The only extension in this folder is the agent launcher.
+# This file stops the engine from opening the other DLLs here.
+nunit-agent-launcher-net462.dll
