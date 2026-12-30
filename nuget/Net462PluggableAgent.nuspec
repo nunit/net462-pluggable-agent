@@ -23,7 +23,7 @@
 	<file src="../../LICENSE.txt" />
     <file src="../../README.md" />
 	<file src="../../nunit_256.png" />
-	<file src="../../nunit-agent-net462.addins" target="tools" />
+	<file src="../../nunit-agent-net462.addins" target="tools/agent" />
 	<file src="agent/nunit-agent-net462.exe" target="tools/agent" />
 	<file src="agent/nunit-agent-net462.exe.config" target="tools/agent" />
 	<file src="agent/nunit-agent-net462-x86.exe" target="tools/agent" />
@@ -35,9 +35,11 @@
 	<file src="agent/TestCentric.Metadata.dll" target="tools/agent" />
 	<file src="agent/nunit.agent.core.dll" target="tools/agent" />
 
+	<file src="../../nunit-agent-launcher-net462.addins" target="tools/net462" />
 	<file src="net462/nunit-agent-launcher-net462.dll" target="tools/net462" />
 	<file src="net462/nunit.engine.api.dll" target="tools/net462" />
 	  
+	<file src="../../nunit-agent-launcher-net462.addins" target="tools/net10.0" />
 	<file src="net10.0/nunit-agent-launcher-net462.dll" target="tools/net10.0" />
 	<file src="net10.0/nunit.engine.api.dll" target="tools/net10.0" />
   </files>
